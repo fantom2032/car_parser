@@ -4,7 +4,17 @@ from datetime import datetime, date
 from playwright.sync_api import sync_playwright
 from loguru import logger
 
-from modules.scripts import GET_AREAS, GET_ADVERTS_DATES, GET_ADVERTS_IDS
+from modules.scripts import (
+    GET_AREAS,
+    GET_ADVERTS_DATES,
+    GET_ADVERTS_IDS,
+    GET_CHARS,
+    GET_DESCR,
+    GET_PRICE,
+    GET_TITLE,
+    GET_YEAR,
+    GET_IMAGES,
+)
 
 
 MONTHS = {
@@ -95,3 +105,34 @@ class ChromeBrowser:
                 break
             time.sleep(5)
         return data
+
+    def run_script(self, expression: str):
+        try:
+            data = self.page.evaluate(expression=expression)
+            return data
+        except Exception as e:
+            logger.error(f"Cannot execute script: {e}")
+            return None
+
+    def get_full_data(self, advert_id: int):
+        url = f"https://kolesa.kz/a/show/{advert_id}"
+        self.page.goto(url=url)
+        title = self.run_script(expression=GET_TITLE)
+        year_of_issue = self.run_script(expression=GET_YEAR)
+        description = self.run_script(expression=GET_DESCR)
+        characteristics = self.run_script(expression=GET_CHARS)
+        temp_price: str | None = self.run_script(expression=GET_PRICE)
+        price = temp_price.split(" ")[0].replace("\xa0", "")
+        return {
+            "title": title,
+            "year_of_issue": int(year_of_issue),
+            "description": description,
+            "characteristics": characteristics,
+            "price": int(price)
+        }
+
+    def collect_links(self, advert_id: int) -> list[str] | None:
+        url = f"https://kolesa.kz/a/show/{advert_id}"
+        self.page.goto(url=url)
+        links = self.run_script(expression=GET_IMAGES)
+        return links
